@@ -46,6 +46,33 @@ function remarkGfmTables(this: any) {
   (data.toMarkdownExtensions ??= []).push(gfmTableToMarkdown({ tablePipeAlign: false }));
 }
 
+// Sätteri accepts trailing {#id} heading attributes, but remark-mdx interprets
+// them as invalid JavaScript. Locate the *reported* expression in a Markdown
+// heading's final text node; never rewrite fenced code or inline code examples.
+function removeHeadingId(body: string, error: unknown): string | undefined {
+  const diagnostic = error as { source?: string; ruleId?: string; place?: { offset?: number } };
+  const offset = diagnostic?.place?.offset;
+  if (diagnostic?.source !== 'micromark-extension-mdx-expression' ||
+      diagnostic.ruleId !== 'acorn' || offset === undefined) return;
+
+  const tree = unified().use(remarkParse).parse(body);
+  let cleaned: string | undefined;
+  visit(tree, 'heading', (heading) => {
+    const last = heading.children.at(-1);
+    const start = last?.position?.start.offset;
+    const end = last?.position?.end.offset;
+    if (last?.type !== 'text' || start === undefined || end === undefined) return;
+    const match = /[ \t]+\{[ \t]*#[\w-]+[ \t]*\}$/.exec(body.slice(start, end));
+    if (!match) return;
+    const suffixStart = start + match.index;
+    const brace = suffixStart + match[0].indexOf('{');
+    if (offset > brace && offset < end) {
+      cleaned = body.slice(0, suffixStart) + body.slice(end);
+    }
+  });
+  return cleaned;
+}
+
 // Function to clean Astro/MDX components using a proper AST-based Remark parser/transformer
 async function cleanMDX(body: string): Promise<string> {
   const processor = unified()
@@ -135,8 +162,18 @@ async function cleanMDX(body: string): Promise<string> {
     })
     .use(remarkStringify);
 
-  const result = await processor.process(body);
-  return result.toString();
+  // Work from the parse error instead of globally removing matching text:
+  // valid MDX is untouched, and an unrelated parse error still triggers the
+  // route's existing raw-body fallback. Each successful retry shortens body.
+  while (true) {
+    try {
+      return (await processor.process(body)).toString();
+    } catch (error) {
+      const cleaned = removeHeadingId(body, error);
+      if (cleaned === undefined) throw error;
+      body = cleaned;
+    }
+  }
 }
 
 export async function getStaticPaths() {

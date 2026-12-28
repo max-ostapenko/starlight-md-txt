@@ -1,0 +1,33 @@
+---
+title: Repro
+---
+
+import { Aside } from '@astrojs/starlight/components';
+
+## My heading {#custom-id}
+
+### **Another heading** {#another-id}
+
+#### Numeric heading {#123}
+
+#### Spaced heading { #spaced-id }
+
+> ### Quoted heading {#quoted-id}
+
+<Aside type="tip">
+
+Hello
+
+</Aside>
+
+```md
+## Snippet {#preserve-fence}
+```
+
+~~~md
+## Tilde snippet {#preserve-tilde}
+~~~
+
+## Inline `{#preserve-inline}`
+
+Text `{#preserve-text}` and {1 + 2}.
