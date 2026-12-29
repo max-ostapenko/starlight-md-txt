@@ -12,6 +12,6 @@
   "dependencies": {
     "@astrojs/starlight": "^0.43.1",
     "astro": "^7.1.0",
-    "starlight-md-txt": "^0.2.0"
+    "starlight-md-txt": "^0.2.1"
   }
 }
