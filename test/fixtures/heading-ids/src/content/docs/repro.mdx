@@ -2,7 +2,9 @@
 title: Repro
 ---
 
-import { Aside } from '@astrojs/starlight/components';
+import { Aside, Tabs, TabItem } from '@astrojs/starlight/components';
+
+export const version = 'v1';
 
 ## My heading {#custom-id}
 
@@ -13,6 +15,24 @@ import { Aside } from '@astrojs/starlight/components';
 #### Spaced heading { #spaced-id }
 
 > ### Quoted heading {#quoted-id}
+
+## Class heading {.lead}
+
+## Compound heading {#compound-id .lead data-toc="false"}
+
+## Dot heading {#v1.2}
+
+## Colon heading {#docs:install}
+
+<Tabs>
+<TabItem label="Linux">
+## Install {#linux-install}
+</TabItem>
+</Tabs>
+
+    ## Indented heading {#indented-id}
+
+## Expression heading {version}
 
 <Aside type="tip">
 
