@@ -1,12 +1,6 @@
 import { getCollection, render } from 'astro:content';
 import type { APIRoute } from 'astro';
-import { unified } from 'unified';
-import remarkParse from 'remark-parse';
-import remarkMdx from 'remark-mdx';
-import { gfmTable } from 'micromark-extension-gfm-table';
-import { gfmTableFromMarkdown, gfmTableToMarkdown } from 'mdast-util-gfm-table';
-import remarkStringify from 'remark-stringify';
-import { visit } from 'unist-util-visit';
+import { cleanMDX } from './mdx.js';
 import { markdownPath, markdownSlug } from './paths.js';
 import { rewriteLinks, type RenderedImage } from './links.js';
 // @ts-ignore
@@ -35,108 +29,6 @@ function toYAML(val: any, indent = 0): string {
     .filter(([_, v]) => v !== undefined)
     .map(([k, v]) => `\n${spacing}${k}: ${toYAML(v, indent + 2).trim()}`)
     .join('');
-}
-
-// GFM tables only (not the full remark-gfm preset), so tables round-trip instead of being
-// escaped as text, without strikethrough escaping "~" or bare URLs turning into [url](url).
-function remarkGfmTables(this: any) {
-  const data = this.data();
-  (data.micromarkExtensions ??= []).push(gfmTable());
-  (data.fromMarkdownExtensions ??= []).push(gfmTableFromMarkdown());
-  (data.toMarkdownExtensions ??= []).push(gfmTableToMarkdown({ tablePipeAlign: false }));
-}
-
-// Function to clean Astro/MDX components using a proper AST-based Remark parser/transformer
-async function cleanMDX(body: string): Promise<string> {
-  const processor = unified()
-    .use(remarkParse)
-    .use(remarkMdx)
-    .use(remarkGfmTables)
-    .use(() => (tree: any) => {
-      // 1. Remove ES module import/export nodes (mdxjsEsm)
-      tree.children = tree.children.filter((node: any) => node.type !== 'mdxjsEsm');
-
-      // 2. Transform JSX elements and expressions
-      visit(tree, (node: any, index: number | undefined, parent: any) => {
-        if (index === undefined || !parent) return;
-
-        // Strip JSX comments ({/* comment */})
-        if (node.type === 'mdxFlowExpression' || node.type === 'mdxTextExpression') {
-          if (node.value && node.value.trim().startsWith('/*') && node.value.trim().endsWith('*/')) {
-            parent.children.splice(index, 1);
-            return index;
-          }
-        }
-
-        if (node.type === 'mdxJsxFlowElement' || node.type === 'mdxJsxTextElement') {
-          const name = node.name;
-          const attrs: Record<string, any> = {};
-          if (node.attributes) {
-            for (const attr of node.attributes) {
-              if (attr.type === 'mdxJsxAttribute') {
-                attrs[attr.name] = attr.value;
-              }
-            }
-          }
-
-          if (name === 'Tabs' || name === 'CardGrid') {
-            // Replace with its children directly
-            parent.children.splice(index, 1, ...node.children);
-            return index; // Re-evaluate from the same index
-          }
-
-          if (name === 'TabItem') {
-            const label = attrs.label || 'Option';
-            // Convert TabItem to a bold label followed by its children
-            const titleNode = {
-              type: 'paragraph',
-              children: [{ type: 'strong', children: [{ type: 'text', value: label + ':' }] }]
-            };
-            parent.children.splice(index, 1, titleNode, ...node.children);
-            return index;
-          }
-
-          if (name === 'Aside') {
-            const type = (attrs.type || 'note').toUpperCase();
-            // Wrap all children of Aside in blockquote nodes
-            const blockquoteChildren = [
-              {
-                type: 'paragraph',
-                children: [{ type: 'strong', children: [{ type: 'text', value: type + ':' }] }]
-              },
-              ...node.children
-            ];
-            const blockquoteNode = {
-              type: 'blockquote',
-              children: blockquoteChildren
-            };
-            parent.children.splice(index, 1, blockquoteNode);
-            return index;
-          }
-
-          if (name === 'Card' || name === 'LinkCard') {
-            const title = attrs.title || 'Card';
-            const headingNode = {
-              type: 'heading',
-              depth: 3,
-              children: [{ type: 'text', value: title }]
-            };
-            parent.children.splice(index, 1, headingNode, ...node.children);
-            return index;
-          }
-
-          // For any other capitalized custom component (e.g. Steps), just replace with its children
-          if (name && name[0] === name[0].toUpperCase()) {
-            parent.children.splice(index, 1, ...node.children);
-            return index;
-          }
-        }
-      });
-    })
-    .use(remarkStringify);
-
-  const result = await processor.process(body);
-  return result.toString();
 }
 
 export async function getStaticPaths() {
