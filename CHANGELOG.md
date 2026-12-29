@@ -1,5 +1,11 @@
 # starlight-md-txt
 
+## 0.2.1
+
+### Patch Changes
+
+- [#24](https://github.com/max-ostapenko/starlight-md-txt/pull/24) [`533a528`](https://github.com/max-ostapenko/starlight-md-txt/commit/533a52805e75fd139b3054bba3efed72766c24fb) Thanks [@daichunghy](https://github.com/daichunghy)! - Convert MDX pages with Sätteri heading attributes (including custom IDs and classes) to Markdown instead of falling back to the raw MDX body. Keep ordinary MDX expressions and preserve literal heading examples in fenced and inline code.
+
 ## 0.2.0
 
 ### Minor Changes
