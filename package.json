@@ -64,9 +64,9 @@
     "unist-util-visit": "^5.0.0"
   },
   "devDependencies": {
-    "@astrojs/markdown-satteri": "^0.4.5",
+    "@astrojs/markdown-satteri": "^0.5.1",
     "@astrojs/starlight": "^0.43.1",
-    "@changesets/changelog-github": "^1.0.1",
+    "@changesets/changelog-github": "^2.0.1",
     "@changesets/cli": "^3.0.3",
     "astro": "^7.1.0",
     "typescript": "^7.0.2"
